@@ -71,7 +71,10 @@ jobs:
             echo "schemat v".$j["schema"].", push: ".(!empty($j["push_available"])?"dostepny":"NIEDOSTEPNY na tym serwerze").", PHP ".$j["php"].", strefa: ".($j["tz"]??"?").", faza: ".$j["phase"]."\n";
             $m=$j["market"]??[]; if($m){ echo "rynek (monitor, ".($j["market_age"]??"?")." tickow temu): bez kupna ".($m["bez_kupna"]??"?")."/".($m["spolek"]??"?").", oferty daleko od kursu ".($m["oferty_daleko"]??"?").", szeroki spread ".($m["spread"]??"?").", kurs daleko od wyceny ".($m["wycena"]??"?").", bez transakcji ".($m["cisza"]??"?").", gotowka animatorow ".($m["mm_proc"]??"?")."% startowej (pustych ".($m["mm_puste"]??"?").")".(!empty($m["najgorsze"])?", najgorsze: ".$m["najgorsze"]:"")."\n";
               if(!empty($m["alarmy"])) echo "::warning::Monitor rynku zglasza alarm: ".$m["alarmy"]."\n"; } else echo "rynek: monitor jeszcze nie raportowal\n";
-            $c=$j["money"]??[]; if($c){ $o=[]; foreach($c as $k=>$v) $o[]="$k $v"; echo "pieniadz (mln PLN): ".implode(", ",$o)."\n"; }' "$EXP"
+            $c=$j["money"]??[]; if($c){ $o=[]; foreach($c as $k=>$v) $o[]="$k $v"; echo "pieniadz (mln PLN): ".implode(", ",$o)."\n"; }
+            $u=$j["uptime"]??[]; if($u){ $o=[]; $bad=[]; foreach($u as $x){ $pct=($x["ticks"]+$x["lost"])>0?round(100*$x["ticks"]/($x["ticks"]+$x["lost"])):0; $o[]=substr($x["d"],5)." ".$pct."%".($x["pause"]>=5?" (przerwa ".$x["pause"]." min)":""); if($x["pause"]>=30) $bad[]=$x["d"]." ".$x["pause"]." min"; }
+              echo "ciaglosc zegara rynku (minuty handlu z tickiem, najdluzsza przerwa): ".implode(", ",$o)."\n";
+              if($bad) echo "::warning::Przestoj zegara rynku (cron) ponad 30 min: ".implode("; ",$bad)."\n"; }' "$EXP"
 
       - name: Skrypty silnika nieosiągalne z internetu
         run: |

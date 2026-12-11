@@ -192,7 +192,7 @@ Health check sprawdza: stronę logowania, API rynku (kursy + indeks), pliki PWA 
 ikona), **status techniczny** z `public/health.php` (wersja schematu na serwerze = `Schema::VERSION` z kodu, tabele i kolumny
 nowych funkcji, czy hosting obsługuje push; JSON, 503 gdy coś się nie zgadza) i nieosiągalność skryptów silnika.
 Krok „Status techniczny” wypisuje linię „schemat vNN, push, PHP, strefa, faza” oraz linię **„rynek (monitor …)”** z licznikami anomalii
-i gotówką animatorów (alarm monitora = `::warning::`, nie wywraca health) oraz linię **„pieniadz (mln PLN)”** — skarbiec, gracze i gotówka botów wg strategii. To jedyny wgląd w stan rynku produkcji bez hasła admina. Workflow **Raport** i **Trace** logują się jako admin sekretem `ADMIN_PASS` —
+i gotówką animatorów (alarm monitora = `::warning::`, nie wywraca health) oraz linię **„pieniadz (mln PLN)”** — skarbiec, gracze i gotówka botów wg strategii, i linię **„ciaglosc zegara rynku”** — dla 14 dni odsetek minut handlu z tickiem i najdłuższy przestój crona (`Monitor::continuity`, liczone z godzin newsów; przestój ≥30 min = `::warning::`). To jedyny wgląd w stan rynku produkcji bez hasła admina. Workflow **Raport** i **Trace** logują się jako admin sekretem `ADMIN_PASS` —
 dopóki właściciel go nie ustawi (i nie zmieni hasła admina), te dwa workflow padają; health nie zależy od niego.
 Katalog `data/`, `*.md` i `verify.php` nie są wysyłane na serwer (wykluczenia w deploy.yml).
 

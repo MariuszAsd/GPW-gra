@@ -33,6 +33,8 @@ try {
     $out['market'] = Monitor::lastSummary();
     $out['money'] = Monitor::lastSummary('monitor_cash');   // mln PLN: skarbiec, gracze, boty wg strategii
     $out['market_age'] = $out['tick'] - (int) (Engine::one("SELECT v FROM game_state WHERE k='monitor_tick'") ?: 0);
+    // ciągłość zegara rynku z ostatnich 14 dni: ticki, minuty bez ticku i najdłuższy przestój (liczone z newsów, bez danych graczy)
+    try { $out['uptime'] = Monitor::continuity(14); } catch (Throwable $e) { $out['uptime'] = []; }
     $out['ok'] = $out['schema'] === Schema::VERSION && !in_array(false, $out['tables'], true);
 } catch (Throwable $e) {
     $out['error'] = 'błąd bazy';

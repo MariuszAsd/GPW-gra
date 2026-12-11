@@ -166,6 +166,42 @@ final class Monitor
         return rtrim($s, ',');
     }
 
+    /**
+     * CIĄGŁOŚĆ PRACY ZEGARA RYNKU dzień po dniu. Cron ma robić jeden tick na minutę handlu, więc między dwoma newsami
+     * z tego samego dnia przyrost ticków powinien równać się liczbie minut. Każda minuta ponad przyrost ticków to minuta,
+     * w której świat stał (cron nie ruszył albo pominął cykl). Newsy wybieramy, bo jako jedyne mają i tick, i godzinę,
+     * a powstają co kilka-kilkanaście minut — wykrywają więc przestoje dłuższe niż kwadrans, a pojedyncze pominięte
+     * minuty sumują się w „lost”. Tylko newsy z godzin handlu: news złożony po zamknięciu nosi tick z 22:00 i udawałby przestój.
+     * Zwraca [['d' => data, 'ticks' => przyrost ticków, 'lost' => minuty bez ticku, 'pause' => najdłuższa przerwa w min], ...].
+     */
+    public static function continuity(int $days = 14): array
+    {
+        [$hoursOn, $open, $close] = Engine::marketHours();
+        if (!$hoursOn) return [];
+        $tick = (int) (Engine::one("SELECT v FROM game_state WHERE k='tick'") ?: 0);
+        $from = date('Y-m-d', strtotime('-' . max(1, $days) . ' days'));
+        // zawężenie po indeksowanym publish_tick (z zapasem 2× na dni z dłuższą sesją), data i godziny dopiero w PHP
+        $rows = Engine::all("SELECT publish_tick, published_at FROM news WHERE publish_tick > ? ORDER BY publish_tick, id",
+            [$tick - 2 * 900 * max(1, $days)]);
+        $out = []; $prev = null;
+        foreach ($rows as $r) {
+            $at = (string) $r['published_at'];
+            $d = substr($at, 0, 10); $hm = substr($at, 11, 5);
+            if ($d < $from || $hm < $open || $hm >= $close) continue;
+            $t = (int) $r['publish_tick']; $ts = strtotime($at);
+            if (!isset($out[$d])) $out[$d] = ['d' => $d, 'ticks' => 0, 'lost' => 0, 'pause' => 0];
+            if ($prev !== null && $prev['d'] === $d) {
+                $mins = (int) round(($ts - $prev['ts']) / 60);
+                $gap = max(0, $mins - ($t - $prev['t']));
+                $out[$d]['ticks'] += max(0, $t - $prev['t']);
+                $out[$d]['lost'] += $gap;
+                $out[$d]['pause'] = max($out[$d]['pause'], $gap);
+            }
+            $prev = ['d' => $d, 't' => $t, 'ts' => $ts];
+        }
+        return array_values($out);
+    }
+
     /** Odczyt zapisanego podsumowania jako tablica (dla health.php i panelu GM); $key='monitor_cash' — rozkład pieniądza. */
     public static function lastSummary(string $key = 'monitor_summary'): array
     {
